@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopEasy</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #dc2626;
+    --success: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .nav {
+    max-width: 1100px; margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { font-size: 22px; font-weight: 800; color: var(--primary); text-decoration: none; }
+  .nav-actions { display: flex; align-items: center; gap: 12px; }
+  .search-box {
+    flex: 1; min-width: 180px; max-width: 400px;
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+  }
+  button, .btn {
+    cursor: pointer; border: none; border-radius: 8px; padding: 9px 16px;
+    font-size: 14px; font-weight: 600; background: var(--primary); color: white;
+    transition: background .15s;
+  }
+  button:hover, .btn:hover { background: var(--primary-dark); }
+  button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  button.secondary:hover { background: #f1f5f9; }
+  button.danger { background: var(--danger); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .cart-btn { position: relative; }
+  .cart-count {
+    position: absolute; top: -6px; right: -6px; background: var(--danger); color: white;
+    border-radius: 999px; font-size: 11px; padding: 1px 6px; font-weight: 700;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+  .categories { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .chip {
+    padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); font-size: 13px; cursor: pointer;
+  }
+  .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px;
+  }
+  .product-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .product-card img { width: 100%; height: 160px; object-fit: cover; background: #eee; }
+  .product-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .product-name { font-weight: 700; font-size: 15px; }
+  .product-desc { font-size: 13px; color: var(--muted); flex: 1; }
+  .product-price { font-size: 18px; font-weight: 800; color: var(--primary); }
+  .product-stock { font-size: 12px; color: var(--muted); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+
+  /* Modal */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5);
+    align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 14px; padding: 24px; width: 100%; max-width: 440px;
+    max-height: 88vh; overflow-y: auto;
+  }
+  .modal h2 { margin-top: 0; }
+  .modal-close { float: right; background: none; color: var(--muted); padding: 4px 8px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .field input, .field textarea {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+  }
+  .form-error { color: var(--danger); font-size: 13px; margin-bottom: 10px; }
+  .form-switch { font-size: 13px; text-align: center; margin-top: 10px; color: var(--muted); }
+  .form-switch a { color: var(--primary); cursor: pointer; text-decoration: none; font-weight: 600; }
+
+  .cart-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .cart-item img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-weight: 600; font-size: 14px; }
+  .cart-item-price { font-size: 13px; color: var(--muted); }
+  .qty-controls { display: flex; align-items: center; gap: 8px; }
+  .qty-controls button { padding: 2px 9px; }
+  .cart-total { display: flex; justify-content: space-between; font-weight: 800; font-size: 17px; margin: 14px 0; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: white; padding: 10px 18px; border-radius: 8px; font-size: 14px;
+    z-index: 200; opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .order-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px;
+  }
+  .order-status {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: #dbeafe; color: var(--primary-dark); text-transform: capitalize;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a class="brand" href="#" onclick="showView('catalog');return false;">ShopEasy</a>
+    <input class="search-box" id="searchBox" placeholder="Search products..." oninput="onSearch(this.value)">
+    <div class="nav-actions">
+      <span id="userGreeting" style="font-size:13px;color:var(--muted);"></span>
+      <button class="secondary" id="ordersBtn" style="display:none" onclick="showView('orders')">My Orders</button>
+      <button class="secondary cart-btn" onclick="openCart()">
+        Cart <span class="cart-count" id="cartCount">0</span>
+      </button>
+      <button class="secondary" id="loginBtn" onclick="openAuth('login')">Log In</button>
+      <button class="secondary" id="logoutBtn" style="display:none" onclick="logout()">Log Out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Catalog view -->
+  <div id="view-catalog">
+    <div class="categories" id="categoryChips"></div>
+    <div class="grid" id="productGrid"></div>
+  </div>
+
+  <!-- Orders view -->
+  <div id="view-orders" style="display:none">
+    <h2>My Orders</h2>
+    <div id="ordersList"></div>
+  </div>
+</main>
+
+<!-- Auth Modal -->
+<div class="overlay" id="authOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('authOverlay')">&times;</button>
+    <h2 id="authTitle">Log In</h2>
+    <div class="form-error" id="authError" style="display:none"></div>
+    <form id="authForm" onsubmit="submitAuth(event)">
+      <div class="field" id="nameField" style="display:none">
+        <label>Name</label>
+        <input type="text" id="authName" placeholder="Jane Doe">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="authEmail" required placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="authPassword" required placeholder="••••••••">
+      </div>
+      <button type="submit" style="width:100%">Continue</button>
+    </form>
+    <div class="form-switch" id="authSwitch"></div>
+  </div>
+</div>
+
+<!-- Cart Modal -->
+<div class="overlay" id="cartOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('cartOverlay')">&times;</button>
+    <h2>Your Cart</h2>
+    <div id="cartItems"></div>
+    <div class="cart-total"><span>Total</span><span id="cartTotal">$0.00</span></div>
+    <button style="width:100%" id="checkoutBtn" onclick="openCheckout()">Checkout</button>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="overlay" id="checkoutOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('checkoutOverlay')">&times;</button>
+    <h2>Checkout</h2>
+    <div class="form-error" id="checkoutError" style="display:none"></div>
+    <form onsubmit="placeOrder(event)">
+      <div class="field">
+        <label>Shipping Address</label>
+        <textarea id="shippingAddress" rows="3" required placeholder="123 Main St, City, ZIP"></textarea>
+      </div>
+      <div class="cart-total"><span>Total</span><span id="checkoutTotal">$0.00</span></div>
+      <button type="submit" style="width:100%">Place Order</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- Configuration ----
+const API_BASE = 'http://localhost:5000/api'; // change to your deployed backend URL
+
+// ---- State ----
+let state = {
+  token: localStorage.getItem('token') || null,
+  user: JSON.parse(localStorage.getItem('user') || 'null'),
+  products: [],
+  category: '',
+  search: '',
+  cart: JSON.parse(localStorage.getItem('cart') || '[]'), // [{product_id, name, price, image_url, quantity}]
+};
+
+function saveCart() { localStorage.setItem('cart', JSON.stringify(state.cart)); renderCartBadge(); }
+
+// ---- API helper ----
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// ---- Init ----
+async function init() {
+  updateAuthUI();
+  renderCartBadge();
+  await loadProducts();
+}
+
+// ---- Products ----
+async function loadProducts() {
+  try {
+    const params = new URLSearchParams();
+    if (state.category) params.set('category', state.category);
+    if (state.search) params.set('search', state.search);
+    state.products = await api(`/products?${params.toString()}`);
+    renderCategories();
+    renderProducts();
+  } catch (e) {
+    document.getElementById('productGrid').innerHTML =
+      `<div class="empty-state">Couldn't load products. Is the backend running at ${API_BASE}?</div>`;
+  }
+}
+
+function renderCategories() {
+  const cats = [...new Set(state.products.map(p => p.category).filter(Boolean))];
+  const chipsEl = document.getElementById('categoryChips');
+  chipsEl.innerHTML = ['All', ...cats].map(c => {
+    const val = c === 'All' ? '' : c;
+    const active = state.category === val ? 'active' : '';
+    return `<div class="chip ${active}" onclick="filterCategory('${val}')">${c}</div>`;
+  }).join('');
+}
+
+function filterCategory(cat) { state.category = cat; loadProducts(); }
+function onSearch(v) { state.search = v; clearTimeout(window._searchDebounce); window._searchDebounce = setTimeout(loadProducts, 300); }
+
+function renderProducts() {
+  const grid = document.getElementById('productGrid');
+  if (state.products.length === 0) {
+    grid.innerHTML = `<div class="empty-state">No products found.</div>`;
+    return;
+  }
+  grid.innerHTML = state.products.map(p => `
+    <div class="product-card">
+      <img src="${p.image_url || 'https://via.placeholder.com/400x300?text=No+Image'}" alt="${p.name}">
+      <div class="product-body">
+        <div class="product-name">${p.name}</div>
+        <div class="product-desc">${p.description || ''}</div>
+        <div class="product-price">$${Number(p.price).toFixed(2)}</div>
+        <div class="product-stock">${p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</div>
+        <button ${p.stock <= 0 ? 'disabled' : ''} onclick="addToCart(${p.id})">Add to Cart</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---- Cart ----
+function addToCart(productId) {
+  const product = state.products.find(p => p.id === productId);
+  if (!product) return;
+  const existing = state.cart.find(i => i.product_id === productId);
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    state.cart.push({
+      product_id: product.id, name: product.name, price: product.price,
+      image_url: product.image_url, quantity: 1,
+    });
+  }
+  saveCart();
+  showToast(`Added "${product.name}" to cart`);
+}
+
+function changeQty(productId, delta) {
+  const item = state.cart.find(i => i.product_id === productId);
+  if (!item) return;
+  item.quantity += delta;
+  if (item.quantity <= 0) state.cart = state.cart.filter(i => i.product_id !== productId);
+  saveCart();
+  renderCart();
+}
+
+function removeFromCart(productId) {
+  state.cart = state.cart.filter(i => i.product_id !== productId);
+  saveCart();
+  renderCart();
+}
+
+function cartTotal() {
+  return state.cart.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0);
+}
+
+function renderCartBadge() {
+  const count = state.cart.reduce((n, i) => n + i.quantity, 0);
+  document.getElementById('cartCount').textContent = count;
+}
+
+function renderCart() {
+  const el = document.getElementById('cartItems');
+  if (state.cart.length === 0) {
+    el.innerHTML = `<div class="empty-state">Your cart is empty.</div>`;
+  } else {
+    el.innerHTML = state.cart.map(i => `
+      <div class="cart-item">
+        <img src="${i.image_url || 'https://via.placeholder.com/60'}" alt="${i.name}">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${i.name}</div>
+          <div class="cart-item-price">$${Number(i.price).toFixed(2)} each</div>
+        </div>
+        <div class="qty-controls">
+          <button class="secondary" onclick="changeQty(${i.product_id}, -1)">−</button>
+          <span>${i.quantity}</span>
+          <button class="secondary" onclick="changeQty(${i.product_id}, 1)">+</button>
+        </div>
+        <button class="danger" onclick="removeFromCart(${i.product_id})">×</button>
+      </div>
+    `).join('');
+  }
+  document.getElementById('cartTotal').textContent = `$${cartTotal().toFixed(2)}`;
+}
+
+function openCart() { renderCart(); openModal('cartOverlay'); }
+
+// ---- Checkout ----
+function openCheckout() {
+  if (state.cart.length === 0) return;
+  if (!state.token) {
+    closeModal('cartOverlay');
+    openAuth('login');
+    showToast('Please log in to check out');
+    return;
+  }
+  document.getElementById('checkoutTotal').textContent = `$${cartTotal().toFixed(2)}`;
+  document.getElementById('checkoutError').style.display = 'none';
+  closeModal('cartOverlay');
+  openModal('checkoutOverlay');
+}
+
+async function placeOrder(e) {
+  e.preventDefault();
+  const address = document.getElementById('shippingAddress').value;
+  try {
+    await api('/orders', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: state.cart.map(i => ({ product_id: i.product_id, quantity: i.quantity })),
+        shipping_address: address,
+      }),
+    });
+    state.cart = [];
+    saveCart();
+    closeModal('checkoutOverlay');
+    showToast('Order placed! Check "My Orders" for status.');
+    loadProducts(); // refresh stock levels
+  } catch (err) {
+    const el = document.getElementById('checkoutError');
+    el.textContent = err.message;
+    el.style.display = 'block';
+  }
+}
+
+// ---- Auth ----
+let authMode = 'login';
+function openAuth(mode) {
+  authMode = mode;
+  document.getElementById('authTitle').textContent = mode === 'login' ? 'Log In' : 'Create Account';
+  document.getElementById('nameField').style.display = mode === 'register' ? 'block' : 'none';
+  document.getElementById('authSwitch').innerHTML = mode === 'login'
+    ? `Don't have an account? <a onclick="openAuth('register')">Sign up</a>`
+    : `Already have an account? <a onclick="openAuth('login')">Log in</a>`;
+  document.getElementById('authError').style.display = 'none';
+  document.getElementById('authForm').reset();
+  openModal('authOverlay');
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  const email = document.getElementById('authEmail').value;
+  const password = document.getElementById('authPassword').value;
+  const name = document.getElementById('authName').value;
+  try {
+    const path = authMode === 'login' ? '/auth/login' : '/auth/register';
+    const body = authMode === 'login' ? { email, password } : { name, email, password };
+    const data = await api(path, { method: 'POST', body: JSON.stringify(body) });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+    updateAuthUI();
+    closeModal('authOverlay');
+    showToast(`Welcome, ${data.user.name}!`);
+  } catch (err) {
+    const el = document.getElementById('authError');
+    el.textContent = err.message;
+    el.style.display = 'block';
+  }
+}
+
+function logout() {
+  state.token = null;
+  state.user = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  updateAuthUI();
+  showView('catalog');
+  showToast('Logged out');
+}
+
+function updateAuthUI() {
+  const loggedIn = !!state.token;
+  document.getElementById('loginBtn').style.display = loggedIn ? 'none' : 'inline-block';
+  document.getElementById('logoutBtn').style.display = loggedIn ? 'inline-block' : 'none';
+  document.getElementById('ordersBtn').style.display = loggedIn ? 'inline-block' : 'none';
+  document.getElementById('userGreeting').textContent = loggedIn
+    ? `Hi, ${state.user.name}${state.user.role === 'admin' ? ' (admin)' : ''}`
+    : '';
+}
+
+// ---- Orders view ----
+async function loadOrders() {
+  const el = document.getElementById('ordersList');
+  try {
+    const orders = await api('/orders/mine');
+    if (orders.length === 0) {
+      el.innerHTML = `<div class="empty-state">You haven't placed any orders yet.</div>`;
+      return;
+    }
+    el.innerHTML = orders.map(o => `
+      <div class="order-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Order #${o.id}</strong>
+          <span class="order-status">${o.status}</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin:6px 0;">
+          ${new Date(o.created_at).toLocaleString()} • Ship to: ${o.shipping_address}
+        </div>
+        <div>${o.items.map(i => `${i.quantity} × ${i.product_name}`).join(', ')}</div>
+        <div style="font-weight:700;margin-top:8px;">Total: $${Number(o.total_amount).toFixed(2)}</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    el.innerHTML = `<div class="empty-state">${err.message}</div>`;
+  }
+}
+
+// ---- View / modal helpers ----
+function showView(view) {
+  document.getElementById('view-catalog').style.display = view === 'catalog' ? 'block' : 'none';
+  document.getElementById('view-orders').style.display = view === 'orders' ? 'block' : 'none';
+  if (view === 'orders') loadOrders();
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+init();
+</script>
+</body>
+</html>
